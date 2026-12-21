@@ -43,6 +43,20 @@ pub fn parse_csv(input: &[u8]) -> Result<DataValue, CsvError> {
     Ok(DataValue::List(rows))
 }
 
+/// The rows in a body. Drift may hand over the raw text or bytes, or a body this plugin's `parse`
+/// has already turned into rows; both give the same result.
+pub fn rows(body: &DataValue) -> Result<DataValue, CsvError> {
+    match body {
+        DataValue::String(text) => parse_csv(text.as_bytes()),
+        DataValue::Bytes(bytes) => parse_csv(bytes),
+        DataValue::Null => Ok(DataValue::List(Vec::new())),
+        DataValue::List(_) => Ok(body.clone()),
+        _ => Err(CsvError::NotRows(
+            "a CSV body must be text, bytes or a list of rows",
+        )),
+    }
+}
+
 /// Writes a list of maps as CSV. The columns are the first row's keys, in alphabetical order.
 pub fn construct_csv(rows: &DataValue) -> Result<String, CsvError> {
     let rows = rows.as_list().ok_or(CsvError::NotRows(
@@ -194,7 +208,7 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
-    fn rows(v: &DataValue) -> &Vec<DataValue> {
+    fn list(v: &DataValue) -> &Vec<DataValue> {
         v.as_list().expect("a list")
     }
 
@@ -210,7 +224,7 @@ mod tests {
     #[test]
     fn parses_rows_into_maps_keyed_by_header() {
         let v = parse_csv(b"id,name,price\n1,Pen,1.5\n").unwrap();
-        let row = &rows(&v)[0];
+        let row = &list(&v)[0];
         assert_eq!(row.get("id"), Some(&DataValue::Integer(1)));
         assert_eq!(row.get("name"), Some(&DataValue::String("Pen".into())));
         assert_eq!(row.get("price"), Some(&DataValue::Double(1.5)));
@@ -219,14 +233,14 @@ mod tests {
     #[test]
     fn empty_cell_is_null() {
         let v = parse_csv(b"a,b\n1,\n").unwrap();
-        assert_eq!(rows(&v)[0].get("b"), Some(&DataValue::Null));
+        assert_eq!(list(&v)[0].get("b"), Some(&DataValue::Null));
     }
 
     #[test]
     fn leading_zero_stays_a_string() {
         let v = parse_csv(b"zip\n0123\n").unwrap();
         assert_eq!(
-            rows(&v)[0].get("zip"),
+            list(&v)[0].get("zip"),
             Some(&DataValue::String("0123".into()))
         );
     }
@@ -234,7 +248,7 @@ mod tests {
     #[test]
     fn parses_quoted_fields_bom_and_crlf() {
         let v = parse_csv(b"\xEF\xBB\xBFname,note\r\n\"Pen, blue\",\"line1\nline2\"\r\n").unwrap();
-        let row = &rows(&v)[0];
+        let row = &list(&v)[0];
         assert_eq!(
             row.get("name").and_then(DataValue::as_string),
             Some("Pen, blue")
@@ -308,6 +322,33 @@ mod tests {
     fn compare_equal_is_empty() {
         let v = parse_csv(b"id\n1\n").unwrap();
         assert!(compare(&v, &v).is_empty());
+    }
+
+    #[test]
+    fn rows_parses_text_and_bytes() {
+        let expected = parse_csv(b"id\n1\n").unwrap();
+        assert_eq!(
+            rows(&DataValue::String("id\n1\n".into())).unwrap(),
+            expected
+        );
+        assert_eq!(
+            rows(&DataValue::Bytes(b"id\n1\n".to_vec())).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn rows_accepts_already_parsed_rows() {
+        let parsed = parse_csv(b"id\n1\n").unwrap();
+        assert_eq!(rows(&parsed).unwrap(), parsed);
+    }
+
+    #[test]
+    fn rows_rejects_other_values() {
+        assert!(matches!(
+            rows(&DataValue::Integer(1)),
+            Err(CsvError::NotRows(_))
+        ));
     }
 
     #[test]

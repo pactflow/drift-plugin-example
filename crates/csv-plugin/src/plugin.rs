@@ -48,10 +48,7 @@ impl DataFormat for CsvPlugin {
 
     /// Reads a CSV body into a list of rows.
     fn parse(data: WitDataValue, _content_type: Option<String>) -> FutureComputation {
-        completed(unpack(&data).and_then(|data| {
-            let parsed = format::parse_csv(&body_bytes(&data)?).map_err(|e| e.to_string())?;
-            Ok(parsed)
-        }))
+        completed(unpack(&data).and_then(|data| format::rows(&data).map_err(|e| e.to_string())))
     }
 
     /// Builds a CSV body from a list of rows.
@@ -80,11 +77,10 @@ impl DataFormat for CsvPlugin {
             Err(e) => return completed(Err(e)),
         };
 
-        let rows = match body_bytes(&actual)
-            .and_then(|b| format::parse_csv(&b).map_err(|e| e.to_string()))
-        {
+        // Drift may pass the raw body, or the rows our `parse` already produced.
+        let rows = match format::rows(&actual) {
             Ok(rows) => rows,
-            Err(e) => return completed(Ok(errors("format", vec![e]))),
+            Err(e) => return completed(Ok(errors("format", vec![e.to_string()]))),
         };
 
         match schema {
@@ -128,19 +124,6 @@ fn forward_to_json(
             data,
         }),
         Err(e) => completed(Err(e.to_string())),
-    }
-}
-
-/// The body as bytes. Drift passes a body as text or as bytes.
-fn body_bytes(data: &DataValue) -> Result<Vec<u8>, String> {
-    match data {
-        DataValue::String(text) => Ok(text.as_bytes().to_vec()),
-        DataValue::Bytes(bytes) => Ok(bytes.clone()),
-        DataValue::Null => Ok(Vec::new()),
-        other => Err(format!(
-            "expected a CSV body as text or bytes, got {}",
-            other.type_name()
-        )),
     }
 }
 
