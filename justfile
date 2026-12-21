@@ -9,6 +9,7 @@ default:
 check:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
+    for name in {{plugins}}; do cargo clippy --target wasm32-wasip2 -p "$name" -- -D warnings; done
 
 # unit tests (plugins and demo server run on the host)
 test:
