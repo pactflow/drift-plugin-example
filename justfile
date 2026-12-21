@@ -26,13 +26,13 @@ build:
         echo "built target/plugins/$name.plugin"
     done
 
-# installs the built plugins into Drift
-install: build
+# installs the built plugins into Drift; pass --yes to skip the confirmation
+install *flags: build
     #!/usr/bin/env bash
     set -euo pipefail
     for name in {{plugins}}; do
         file="target/plugins/$name.plugin"
-        drift component install --file "$file" --sha256 "$(shasum -a 256 "$file" | cut -d' ' -f1)"
+        drift component install --file "$file" --sha256 "$(shasum -a 256 "$file" | cut -d' ' -f1)" {{flags}}
     done
 
 # runs the demo server; pass --broken to break the contract
@@ -50,3 +50,8 @@ verify-ws:
 # runs the WebSocket test the demo server never answers, to show a timeout
 verify-ws-timeout:
     drift-verify -f drift/quotes.tests.yaml -t slow
+
+# installs the plugins, then runs every test case against a working and a broken demo server
+demo:
+    just install --yes
+    scripts/demo.sh

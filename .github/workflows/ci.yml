@@ -21,3 +21,45 @@ jobs:
       - run: just check
       - run: just test
       - run: just build
+
+  # Installs the released Drift, installs both plugins into it, and runs every test case against
+  # the demo server, working and broken (see scripts/demo.sh). drift-verify needs a PactFlow
+  # account: it reads PACT_BROKER_BASE_URL and PACT_BROKER_TOKEN from the environment.
+  demo:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+    steps:
+      - name: Check for PactFlow credentials
+        id: credentials
+        run: |
+          if [ -n "$PACT_BROKER_BASE_URL" ] && [ -n "$PACT_BROKER_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            # Pull requests from forks do not get the repository's secrets.
+            echo "::notice::PACT_BROKER_BASE_URL or PACT_BROKER_TOKEN is not set, so the demo is skipped."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.credentials.outputs.available == 'true'
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.credentials.outputs.available == 'true'
+        with:
+          targets: wasm32-wasip2
+      - uses: extractions/setup-just@v2
+        if: steps.credentials.outputs.available == 'true'
+      - name: Install Drift
+        if: steps.credentials.outputs.available == 'true'
+        run: |
+          curl -fsSL https://download.pactflow.io/drift/install.sh | sh
+          echo "$HOME/.drift" >> "$GITHUB_PATH"
+      - name: Run the demo
+        if: steps.credentials.outputs.available == 'true'
+        run: just demo
+      - name: Keep the Drift output
+        if: failure() && steps.credentials.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-logs
+          path: target/demo/

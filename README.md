@@ -24,6 +24,10 @@ installs and runs both against a small demo service.
   [installation guide](https://support.smartbear.com/swagger/docs/contract-testing/drift/how-to-guides/installation-guide/),
   then run `drift auth login`.
 
+Drift loads plugins from the `plugins` folder of its home directory, `~/.drift/plugins` in a standard
+install. If you installed Drift some other way and it reports that it cannot find a plugin, set
+`DRIFT_PLUGIN_DIR` to the folder your plugins are in.
+
 ## How a plugin fits into Drift
 
 A Drift plugin is a WebAssembly component. Drift loads it from its plugin directory, asks it what it
@@ -260,6 +264,22 @@ just verify-ws-timeout
 To point a test at another WebSocket, set `url` in its parameters, for example
 `url: ws://localhost:9000/quotes`.
 
+## Run everything at once
+
+```sh
+just demo
+```
+
+`just demo` builds and installs both plugins, starts the demo service, and runs every test case: the CSV
+and WebSocket cases pass, and the slow WebSocket case fails with its timeout. It then restarts the
+service with `--broken` and checks that both plugins catch the broken contract. A case that is meant to
+fail only counts when it fails with the expected message. Stop `just server` first, because the demo
+starts its own service on port 8080. Drift's output for each case is in `target/demo/`.
+
+CI runs `just demo` on every push, against the latest Drift release. It signs in to PactFlow with the
+`PACT_BROKER_BASE_URL` and `PACT_BROKER_TOKEN` repository secrets, and skips the demo when they are not
+set, as on pull requests from forks.
+
 ## Limitations
 
 These are choices made to keep the example small:
@@ -288,6 +308,7 @@ These are choices made to keep the example small:
 | `crates/websocket-plugin` | The WebSocket transport plugin |
 | `crates/demo-server` | The demo service the tests run against |
 | `drift/` | The OpenAPI and AsyncAPI documents, and the Drift test cases |
+| `scripts/demo.sh` | Runs every test case for `just demo` and checks each result |
 | `wit/plugin.wit` | The plugin interface, copied from the SDK. Do not edit it. |
 
 ## License
