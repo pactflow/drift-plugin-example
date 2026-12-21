@@ -1,0 +1,19 @@
+[package]
+name = "csv-plugin"
+version = "0.1.0"
+description = "Example Drift plugin: a data format for CSV"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+# cdylib is the WebAssembly component; rlib lets the unit tests run on your machine.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+drift-plugin-sdk = "0.1.0"
+# The same minor as the SDK's.
+wit-bindgen = "0.62"
+csv = "1"
+thiserror = "2"
