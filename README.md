@@ -267,6 +267,7 @@ These are choices made to keep the example small:
 - The WebSocket plugin supports only request/reply (`async-request-reply`). It does not observe a
   channel or inject messages.
 - It connects to `ws://` only, not `wss://`, and sends no headers or subprotocols.
+- The handshake, the send and the reply wait each give up after the test's `timeout-ms`, which defaults to 5000 ms for this plugin. Opening the TCP connection uses your system's connect timeout.
 - It sends and reads text frames only, and reads one reply per request on the same connection.
 - The CSV plugin reads the first row as the header and turns number-like cells into numbers.
 

@@ -74,7 +74,7 @@ impl AsyncOperations for WebSocketPlugin {
         inputs: WitDataValue,
     ) -> Result<AsyncHandle, String> {
         let plan = plan_from_inputs(&inputs)?;
-        let socket = TungsteniteSocket::connect(&plan.url)?;
+        let socket = TungsteniteSocket::connect(&plan.url, plan.timeout_ms)?;
         let id = CONNECTIONS.with_borrow_mut(|c| c.begin(&operation_id, socket));
         PLANS.with_borrow_mut(|plans| plans.insert(id.clone(), plan));
         Ok(AsyncHandle { id })
