@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://download.pactflow.io/drift/schemas/drift.testcases.v1.schema.json
+drift-testcase-file: v1
+title: "Quotes over a WebSocket"
+
+sources:
+  - name: quotes
+    path: quotes.asyncapi.yaml
+
+plugins:
+  - name: asyncapi
+  - name: json
+  # The example plugin. Drift uses it for any AsyncAPI server with protocol: ws.
+  - name: websocket-plugin
+
+operations:
+  getQuote_ABC:
+    target: quotes:getQuote:quoteRequest
+    description: "A quote request gets a reply with the price"
+    parameters:
+      timeout-ms: 2000
+      payload:
+        symbol: ABC
+    expected:
+      payload:
+        symbol: ABC
+
+  getQuote_slow:
+    target: quotes:getQuote:quoteRequest
+    description: "A request the service never answers fails after the timeout"
+    tags:
+      - slow
+    parameters:
+      timeout-ms: 500
+      payload:
+        symbol: SLOW

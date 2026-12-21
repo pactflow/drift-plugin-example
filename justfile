@@ -45,4 +45,8 @@ verify-csv:
 
 # runs the WebSocket plugin's test cases against the demo server
 verify-ws:
-    drift-verify -f drift/quotes.tests.yaml
+    drift-verify -f drift/quotes.tests.yaml -t '!slow'
+
+# runs the WebSocket test the demo server never answers, to show a timeout
+verify-ws-timeout:
+    drift-verify -f drift/quotes.tests.yaml -t slow

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://download.pactflow.io/drift/schemas/drift.testcases.v1.schema.json
+drift-testcase-file: v1
+title: "Products as CSV"
+
+sources:
+  - name: products
+    path: products.openapi.yaml
+
+plugins:
+  - name: oas
+  - name: json
+  # The example plugin. Drift uses it for any text/csv body.
+  - name: csv-plugin
+
+operations:
+  getProductsCsv:
+    target: products:getProductsCsv
+    description: "The product list is CSV that matches the schema"
+    expected:
+      response:
+        statusCode: 200
