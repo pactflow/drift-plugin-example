@@ -1,0 +1,19 @@
+[package]
+name = "demo-server"
+version = "0.1.0"
+description = "A small service for the example plugins to test: CSV over HTTP, quotes over a WebSocket"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+
+[dev-dependencies]
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false }
+tokio-tungstenite = "0.26"
