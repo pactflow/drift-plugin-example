@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-plugins := "csv-plugin websocket-plugin"
+plugins := "csv-plugin"
 
 default:
     @just --list

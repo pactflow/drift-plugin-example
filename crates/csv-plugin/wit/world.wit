@@ -1,0 +1,7 @@
+package component:csv-plugin;
+
+// What this plugin implements: a manifest, and the data-format interface.
+world csv-plugin {
+  export drift:plugins/plugin-manifest@1.0.0;
+  export drift:plugins/data-format@1.0.0;
+}
