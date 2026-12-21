@@ -1,0 +1,21 @@
+[package]
+name = "websocket-plugin"
+version = "0.1.0"
+description = "Example Drift plugin: a WebSocket transport for AsyncAPI request/reply"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+# cdylib is the WebAssembly component; rlib lets the unit tests run on your machine.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+drift-plugin-sdk = "0.1.0"
+# The same minor as the SDK's.
+wit-bindgen = "0.62"
+# The handshake feature is the WebSocket client without TLS, so ws:// only.
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+serde_json = "1"
+thiserror = "2"
