@@ -520,7 +520,6 @@ name = "websocket-plugin"
 version = "0.1.0"
 dependencies = [
  "drift-plugin-sdk",
- "serde_json",
  "thiserror 2.0.21",
  "tungstenite",
  "wit-bindgen",

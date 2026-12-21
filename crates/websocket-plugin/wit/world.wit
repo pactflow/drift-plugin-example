@@ -1,0 +1,9 @@
+package component:websocket-plugin;
+
+// What this plugin implements: a manifest, transport planning, and the three calls Drift makes for
+// an async operation (begin, publish, complete).
+world websocket-plugin {
+  export drift:plugins/plugin-manifest@1.0.0;
+  export drift:plugins/network-transport@1.0.0;
+  export drift:plugins/async-operations@1.0.0;
+}
